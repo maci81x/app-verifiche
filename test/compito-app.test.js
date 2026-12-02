@@ -207,3 +207,16 @@ test("senza indizi la soluzione si sblocca con la sola risposta provata (niente 
   assert.equal(run(`soluzioneSbloccata(${JSON.stringify(nudo)})`), false);
   assert.equal(run(`soluzioneSbloccata(conSblocco(${JSON.stringify(nudo)}, "risposta"))`), true);
 });
+
+// Issue #38: i conti non tornano. Se il server ha letto un testo, si mostra per farlo correggere.
+test("conti che non tornano: con il testo letto si apre la correzione, senza si resta sul messaggio", () => {
+  const con = json(`vistaContiNonTornano({ errore: "conti_non_tornano", testo: "[2/7² + (2/7)²] : 12/35" })`);
+  assert.equal(con.testo, "[2/7² + (2/7)²] : 12/35");
+  assert.match(con.messaggio, /Controlla il testo/);
+  assert.match(con.messaggio, /«:» e «·»/);
+  assert.doesNotMatch(con.messaggio, /prof/);
+  const senza = json(`vistaContiNonTornano({ errore: "conti_non_tornano" })`);
+  assert.equal(senza.testo, "");
+  assert.equal(senza.messaggio, run("MSG_CONTI"));
+  assert.equal(json(`vistaContiNonTornano(undefined)`).testo, "");
+});

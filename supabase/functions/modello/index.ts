@@ -106,7 +106,7 @@ import { preparaPool, tieniAncorate, sceltaLampo, MIN_LAMPO, diverseDa, unaApert
 import { smistamento, breviArgomenti, oggiValido, MAX_FOTO, MAX_TESTO_FOTO, MAX_ARGOMENTI } from "../_shared/smista.js";
 import { controllaCompito, pulisciCompito, pulisciRisposta, calcoliCheNonTornano, cronologiaPulita, eMatematica, indiziSenzaRisultato,
   correggiProvaTu, contaAiuti, rimborsoAiuti, giornoRoma, pulisciGemelli, TIPI_GEMELLI,
-  rispostaColRisultato, rispondiSenzaRisultato, AVVISO_BLOCCATA } from "../_shared/compito.js";
+  rispostaColRisultato, rispondiSenzaRisultato, AVVISO_BLOCCATA, rifiutoConti } from "../_shared/compito.js";
 import { ancoraRegge } from "../_shared/ancoraggio.js";
 import { puntiChiaveDaRisposta, esitiRacconto, ETICHETTE, ESITI_RACCONTO } from "../_shared/punti.js";
 import { erroreTipicoDi, numeroClasse } from "../_shared/classe.js";
@@ -812,7 +812,8 @@ async function gestisci(req: Request): Promise<Response> {
           }
         }
         // Il motivo (passo, risultato, verifica) aiuta a capire un rifiuto; l'app mostra lo stesso messaggio.
-        if (!esito.ok && esito.motivo !== "libro") return json({ errore: "conti_non_tornano", motivo: esito.motivo, passo: esito.passo ?? null }, 422);
+        // Il testo letto torna indietro: l'app lo fa correggere (issue #38).
+        if (!esito.ok && esito.motivo !== "libro") return json(rifiutoConti(c, esito), 422);
         // In matematica non ci sono frasi del quaderno da evidenziare; gli indizi non dicono il risultato.
         // Conti giusti ma risultato diverso dal libro: si mostrano tutti e due, senza dire chi ha ragione.
         const scheda = { ...c, matematica: true, indizi: indiziSenzaRisultato(c), passi: c.passi.map((p: any) => ({ ...p, ancora: "" })), libro_diverso: !esito.ok };

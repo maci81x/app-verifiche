@@ -376,6 +376,17 @@ export function pulisciRisposta(r) {
   const passo = Number(r.passo);
   return { risposta, calcoli: lista(r.calcoli, 6, 400), figura, prova_tu: pulisciProvaTu(r.prova_tu), passo: Number.isInteger(passo) && passo >= 1 && passo <= MAX_PASSI ? passo : null };
 }
+// Issue #38: il rifiuto per conti che non tornano porta il testo letto (al massimo 3000 caratteri),
+// così l'app lo mostra in «Ho letto così» e chi studia corregge un segno o un numero letto male.
+export function rifiutoConti(c, esito) {
+  return {
+    errore: "conti_non_tornano",
+    motivo: esito?.motivo ?? null,
+    passo: esito?.passo ?? null,
+    testo: String(c?.testo ?? "").trim().slice(0, 3000),
+  };
+}
+
 export const calcoliCheNonTornano = (r) => (r.calcoli || []).filter((x) => !contoTorna(x));
 
 // Cronologia della chat per il prompt: ultimi 10 messaggi, solo testo.

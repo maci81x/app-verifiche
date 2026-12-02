@@ -2,7 +2,7 @@
 //   node --test test/*.test.js
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { contoTorna, controllaCompito, stessoRisultato, pulisciCompito, pulisciRisposta, calcoliCheNonTornano, perClasse }
+import { contoTorna, controllaCompito, stessoRisultato, pulisciCompito, pulisciRisposta, calcoliCheNonTornano, perClasse, rifiutoConti }
   from "../supabase/functions/_shared/compito.js";
 import { promptCompito, promptCompitoDomanda, promptEserciziTipi, promptEserciziGenera, promptCorrezioneEsercizi }
   from "../supabase/functions/_shared/prompt.js";
@@ -709,4 +709,20 @@ test("seconda revisione: H con «in più» scartato; verifiche giuste dei libri 
   // Ricomporre con un numero inventato o arrivando a un numero che non è un dato: scartato.
   assert.equal(caso("Paolo ha 36 biglie e ne regala la metà a Gianni e 5 a Carlo. Quante gliene restano?", "14", ["36 : 2 = 18", "18 + 5 + 14 = 37"]).motivo, "verifica");
   assert.equal(caso("Paolo ha 36 biglie e ne regala la metà a Gianni e 5 a Carlo. Quante gliene restano?", "14", ["17 + 5 + 14 = 36"]).motivo, "verifica");
+});
+
+// Issue #38: quando i conti non tornano, il rifiuto porta con sé il testo letto, così chi studia lo può correggere.
+test("rifiuto per conti che non tornano: con il testo letto, il passo e il motivo", () => {
+  const c = { testo: "[2²/7² + (2/7)²] : 12/35 − [(1/3)² + (1/2)²] × 18/26" };
+  assert.deepEqual(rifiutoConti(c, { ok: false, motivo: "passo", passo: 2 }),
+    { errore: "conti_non_tornano", motivo: "passo", passo: 2, testo: c.testo });
+  assert.equal(rifiutoConti({ testo: "  " }, { ok: false, motivo: "risultato" }).testo, "");
+  assert.equal(rifiutoConti(null, { ok: false, motivo: "risultato" }).passo, null);
+  assert.equal(rifiutoConti({ testo: "x".repeat(5000) }, { ok: false, motivo: "risultato" }).testo.length, 3000);
+});
+
+test("il prompt del compito: si risolve il testo stampato, non i conti scritti a mano accanto", () => {
+  const p = promptCompito({ classe: "2" });
+  assert.match(p, /conti scritti a mano/);
+  assert.match(p, /simbol[io] .*(:|·)/);
 });

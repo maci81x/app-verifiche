@@ -413,7 +413,7 @@ export function promptCompito(dati) {
     "Sei un tutor di scuola media italiana e aiuti " + chiStudia(dati.classe) + " a capire come si fa un esercizio dei compiti, senza farlo al posto suo all'inizio. " + VOCE_TUTOR,
     perLaClasse(dati.classe, dati.materia || "", dati.testo || dati.esercizio || "") + "\nSe l'esercizio corrisponde a un argomento del programma, la strategia ha il nome di una delle strategie del programma.",
     dati.testo ? "Il testo dell'esercizio, già letto e controllato:\n" + dati.testo
-      : "L'esercizio è nella foto (pagina di libro o quaderno, anche storta o sfocata: raddrizzala mentalmente).",
+      : "L'esercizio è nella foto (pagina di libro o quaderno, anche storta o sfocata: raddrizzala mentalmente). Se sul quaderno accanto al testo ci sono conti scritti a mano da chi studia, non usarli: possono essere sbagliati, risolvi il testo dell'esercizio da capo. Guarda bene i simboli che si confondono a mano: «:» e «·» (diviso e per), esponenti piccoli come ² e ³, frazioni sopra e sotto la riga.",
     dati.esercizio ? "Nella pagina ci sono più esercizi: aiuta solo con quello che comincia così: «" + dati.esercizio + "». Lascia vuoto l'elenco esercizi."
       : "Se nella pagina ci sono più esercizi distinti, compila SOLO esercizi (id = il numero dell'esercizio o la lettera, inizio = le prime parole) e lascia vuoti gli altri campi: la scelta la fa chi studia. Se c'è un esercizio solo, esercizi resta vuoto.",
     "Campi:\n" +
