@@ -376,14 +376,16 @@ export function pulisciRisposta(r) {
   const passo = Number(r.passo);
   return { risposta, calcoli: lista(r.calcoli, 6, 400), figura, prova_tu: pulisciProvaTu(r.prova_tu), passo: Number.isInteger(passo) && passo >= 1 && passo <= MAX_PASSI ? passo : null };
 }
-// Issue #38: il rifiuto per conti che non tornano porta il testo letto (al massimo 3000 caratteri),
-// così l'app lo mostra in «Ho letto così» e chi studia corregge un segno o un numero letto male.
+// Issue #38: il rifiuto per conti che non tornano porta il testo letto, così l'app lo mostra in
+// «Ho letto così» e chi studia corregge un segno o un numero letto male. Un testo oltre i 4000
+// caratteri (lo stesso limite di pulisciCompito) non si manda: tagliato tornerebbe indietro tronco.
 export function rifiutoConti(c, esito) {
+  const testo = String(c?.testo ?? "").trim();
   return {
     errore: "conti_non_tornano",
     motivo: esito?.motivo ?? null,
     passo: esito?.passo ?? null,
-    testo: String(c?.testo ?? "").trim().slice(0, 3000),
+    testo: testo.length <= 4000 ? testo : "",
   };
 }
 

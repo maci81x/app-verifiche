@@ -231,7 +231,7 @@ function mostraContiNonTornano(v) {
   ["cp-testo-letto", "cp-libro", "btn-cp-si", "btn-cp-correggi"].forEach((id) => { $(id).hidden = true; });
   $("cp-testo-nuovo").value = v.testo; $("cp-correggi").hidden = false;
   $("cp-letto").hidden = false;
-  $("cp-testo-nuovo").focus();
+  window.scrollTo(0, 0); // il titolo e la spiegazione in vista; niente focus: su iPhone dopo una risposta non apre la tastiera
 }
 
 // Più esercizi nella pagina: «Quale vuoi fare?»

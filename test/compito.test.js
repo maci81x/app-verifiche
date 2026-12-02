@@ -718,7 +718,8 @@ test("rifiuto per conti che non tornano: con il testo letto, il passo e il motiv
     { errore: "conti_non_tornano", motivo: "passo", passo: 2, testo: c.testo });
   assert.equal(rifiutoConti({ testo: "  " }, { ok: false, motivo: "risultato" }).testo, "");
   assert.equal(rifiutoConti(null, { ok: false, motivo: "risultato" }).passo, null);
-  assert.equal(rifiutoConti({ testo: "x".repeat(5000) }, { ok: false, motivo: "risultato" }).testo.length, 3000);
+  assert.equal(rifiutoConti({ testo: "x".repeat(4000) }, { ok: false, motivo: "risultato" }).testo.length, 4000);
+  assert.equal(rifiutoConti({ testo: "x".repeat(4001) }, { ok: false, motivo: "risultato" }).testo, ""); // mai un testo tronco
 });
 
 test("il prompt del compito: si risolve il testo stampato, non i conti scritti a mano accanto", () => {
