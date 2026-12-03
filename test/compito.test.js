@@ -2,7 +2,7 @@
 //   node --test test/*.test.js
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { contoTorna, controllaCompito, senzaSoluzioneLibro, stessoRisultato, pulisciCompito, pulisciRisposta, calcoliCheNonTornano, perClasse, rifiutoConti }
+import { contoTorna, controllaCompito, senzaSoluzioneLibro, potenzeInFrazioni, stessoRisultato, pulisciCompito, pulisciRisposta, calcoliCheNonTornano, perClasse, rifiutoConti }
   from "../supabase/functions/_shared/compito.js";
 import { promptCompito, promptCompitoDomanda, promptEserciziTipi, promptEserciziGenera, promptCorrezioneEsercizi }
   from "../supabase/functions/_shared/prompt.js";
@@ -740,6 +740,14 @@ test("quadre: si toglie solo il risultato del libro, non le parentesi dell'espre
   assert.equal(senzaSoluzioneLibro("Area? [12,5 cm²]").trim(), "Area?");
   assert.equal(senzaSoluzioneLibro("Quanto spende? [1.260,00 €]").trim(), "Quanto spende?");
   assert.equal(senzaSoluzioneLibro("[3 × (2 + 1) − 4] : 5 [1]").trim(), "[3 × (2 + 1) − 4] : 5");
+  for (const libro of ["[€ 1260]", "[x = 5]", "[12; 18]", "[R. x = 3/4]", "[12 cm; 18 cm]"])
+    assert.equal(senzaSoluzioneLibro("Quanto? " + libro).trim(), "Quanto?", libro);
+  assert.equal(senzaSoluzioneLibro("[12 : 3 = 4]").trim(), "[12 : 3 = 4]");
+});
+test("potenze in una frazione: «2²/7²» vale 4/49, non 2/7", () => {
+  assert.equal(potenzeInFrazioni("[2²/7² + (2/7)²] : 12/35"), "[4/49 + (2/7)²] : 12/35");
+  assert.equal(potenzeInFrazioni("10²/2 + 3/5³"), "100/2 + 3/125");
+  assert.equal(potenzeInFrazioni("1/2 + 3²"), "1/2 + 3²");
 });
 test("espressione con le quadre: la verifica che ricalcola dai pezzi del testo passa", () => {
   const passi = ["(2/7)^2 = 2^2/7^2 = 4/49", "4/49 + 4/49 = 8/49", "8/49 : 12/35 = 8/49 × 35/12 = 10/21",
