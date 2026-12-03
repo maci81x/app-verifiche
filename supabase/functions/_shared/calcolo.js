@@ -7,9 +7,10 @@
 // graffe, e la moltiplicazione sottintesa davanti a una parentesi o a una radice: 2(3+4).
 // Tutto il resto è un errore.
 //
-// Grammatica:
+// Grammatica («/» è la linea di frazione e lega più di «:» e «×», come sul quaderno: 8/49 : 12/35 = 10/21):
 //   somma    := prodotto (("+" | "-") prodotto)*
-//   prodotto := segno (("*" | "/") segno | <sottintesa> potenza)*
+//   prodotto := frazione (("*" | ":") frazione | <sottintesa> potenza)*
+//   frazione := segno ("/" segno)*
 //   segno    := ("+" | "-") segno | potenza
 //   potenza  := primario ("^" segno)?          (da destra: 2^3^2 = 2^9)
 //   primario := numero | "(" somma ")" (o [ ], { }, chiuse dalla loro) | "√" primario | "sqrt" "(" somma ")"
@@ -26,13 +27,13 @@ function normalizza(s) {
   return s
     .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (e) => "^" + [...e].map((c) => APICI.indexOf(c)).join(""))
     .replace(/[×·⋅∙]/g, "*")
-    .replace(/[÷:]/g, "/")
+    .replace(/÷/g, ":")
     .replace(/[−–—]/g, "-");
 }
 
 function gettoni(s) {
   const out = [];
-  const re = /\s*(?:(\d+(?:[.,]\d+)?)|(sqrt)|([-+*/^()[\]{}√]))/y;
+  const re = /\s*(?:(\d+(?:[.,]\d+)?)|(sqrt)|([-+*/:^()[\]{}√]))/y;
   let i = 0;
   while (i < s.length) {
     re.lastIndex = i;
@@ -103,17 +104,22 @@ export function valuta(espressione) {
     if (t === "+") { p++; return scendi(segno); }
     return pot();
   }
-  function prodotto() {
+  const dividi = (v, d) => {
+    if (d === 0) throw new ErroreCalcolo("divisione per zero");
+    return finito(v / d);
+  };
+  function frazione() {
     let v = segno();
+    while (guarda() === "/") { p++; v = dividi(v, segno()); }
+    return v;
+  }
+  function prodotto() {
+    let v = frazione();
     for (;;) {
       const t = guarda();
-      if (t === "*") { p++; v = finito(v * segno()); }
-      else if (t === "/") {
-        p++;
-        const d = segno();
-        if (d === 0) throw new ErroreCalcolo("divisione per zero");
-        v = finito(v / d);
-      } else if (t in CHIUSA || t === "√" || t === "sqrt") v = finito(v * pot());
+      if (t === "*") { p++; v = finito(v * frazione()); }
+      else if (t === ":") { p++; v = dividi(v, frazione()); }
+      else if (t in CHIUSA || t === "√" || t === "sqrt") v = finito(v * pot());
       else return v;
     }
   }
