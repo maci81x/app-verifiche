@@ -46,6 +46,9 @@ test("frazioni divise con «:»: la frazione si legge intera", () => {
   vicino("13/36 × 18/26", 1 / 4);
   vicino("6/2 · 3", 9);
   vicino("12 : 4 : 3", 1);
+  vicino("12 : 3 / 2", 8); // «/» è la riga di frazione: 12 : (3/2)
+  vicino("12:3/2", 8);
+  vicino("12 : 3/2", 8);
   vicino("[2²/7² + (2/7)²] : 12/35 − [(1/3)² + (1/2)²] × 18/26", 19 / 84);
 });
 

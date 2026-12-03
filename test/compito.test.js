@@ -2,7 +2,7 @@
 //   node --test test/*.test.js
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { contoTorna, controllaCompito, stessoRisultato, pulisciCompito, pulisciRisposta, calcoliCheNonTornano, perClasse, rifiutoConti }
+import { contoTorna, controllaCompito, senzaSoluzioneLibro, stessoRisultato, pulisciCompito, pulisciRisposta, calcoliCheNonTornano, perClasse, rifiutoConti }
   from "../supabase/functions/_shared/compito.js";
 import { promptCompito, promptCompitoDomanda, promptEserciziTipi, promptEserciziGenera, promptCorrezioneEsercizi }
   from "../supabase/functions/_shared/prompt.js";
@@ -726,4 +726,23 @@ test("il prompt del compito: si risolve il testo stampato, non i conti scritti a
   const p = promptCompito({ classe: "2" });
   assert.match(p, /conti scritti a mano/);
   assert.match(p, /simbol[io] .*(:|·)/);
+});
+
+// Issue #38: dal testo si toglie solo la quadra con il risultato del libro; le quadre dell'espressione restano.
+const ESPRESSIONE = "[2²/7² + (2/7)²] : 12/35 − [(1/3)² + (1/2)²] × 18/26";
+test("quadre: si toglie solo il risultato del libro, non le parentesi dell'espressione", () => {
+  assert.equal(senzaSoluzioneLibro(ESPRESSIONE).trim(), ESPRESSIONE);
+  assert.equal(senzaSoluzioneLibro(ESPRESSIONE + " [19/84]").trim(), ESPRESSIONE);
+  assert.equal(senzaSoluzioneLibro("Qual è lo stipendio? [1260 €]").trim(), "Qual è lo stipendio?");
+  assert.equal(senzaSoluzioneLibro("Area? [12,5 cm²]").trim(), "Area?");
+  assert.equal(senzaSoluzioneLibro("Quanto spende? [1.260,00 €]").trim(), "Quanto spende?");
+  assert.equal(senzaSoluzioneLibro("[3 × (2 + 1) − 4] : 5 [1]").trim(), "[3 × (2 + 1) − 4] : 5");
+});
+test("espressione con le quadre: la verifica che ricalcola dai pezzi del testo passa", () => {
+  const passi = ["(2/7)^2 = 2^2/7^2 = 4/49", "4/49 + 4/49 = 8/49", "8/49 : 12/35 = 8/49 × 35/12 = 10/21",
+    "(1/3)^2 + (1/2)^2 = 1/9 + 1/4 = 13/36", "13/36 × 18/26 = 1/4", "10/21 − 1/4 = 40/84 − 21/84 = 19/84"]
+    .map((calcolo, i) => ({ titolo: "Passo " + (i + 1), spiegazione: "", calcolo, ancora: "" }));
+  const c = { materia: "matematica", matematica: true, testo: ESPRESSIONE, passi, risultato: { valore: "19/84", unita: "" },
+    verifica: { spiegazione: "", controlli: [{ testo: "Rifaccio i conti", calcolo: "8/49 × 35/12 − 13/36 × 18/26 = 19/84" }] } };
+  assert.deepEqual(controllaCompito(c), { ok: true });
 });

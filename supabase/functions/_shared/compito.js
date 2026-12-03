@@ -75,6 +75,10 @@ for (const [parola, n] of [["due", 2], ["tre", 3], ["quattro", 4], ["cinque", 5]
 // Frazioni scritte a parole, per le parti e i complementi («la terza parte»: 1/3, resta 2/3).
 const FRAZIONI_PAROLA = [[/(?<!\p{L})metà(?!\p{L})/iu, "1/2"], [/(?<!\p{L})((?:un|una)\s+terz[oa]|(?:la|una)\s+terza\s+parte)(?!\p{L})/iu, "1/3"],
   [/(?<!\p{L})((?:un|una)\s+quart[oa]|(?:la|una)\s+quarta\s+parte)(?!\p{L})/iu, "1/4"], [/(?<!\p{L})due\s+terzi(?!\p{L})/iu, "2/3"], [/(?<!\p{L})tre\s+quarti(?!\p{L})/iu, "3/4"]];
+// Il risultato del libro fra quadre («[19/84]», «[1260 €]», «[R. 12,5 cm²]») non è un dato del testo: si toglie.
+// Le quadre con operazioni dentro sono parentesi dell'espressione e restano (issue #38).
+export const senzaSoluzioneLibro = (t) =>
+  String(t).replace(/\[\s*(?:R\.\s*)?[-−]?\d+(?:[.,]\d+)*(?:\s*\/\s*\d+)?(?:\s*[\p{L}€$%°²³]+)?\s*\]/gu, " ");
 export function controllaCompito(c) {
   const conConto = c.passi.map((p, i) => ({ p, n: i + 1 })).filter((x) => x.p.calcolo);
   if (!conConto.length) return { ok: false, motivo: "passo", passo: 1 };
@@ -91,7 +95,8 @@ export function controllaCompito(c) {
   let controlli = controlliDi(c.verifica).map((x) => x.calcolo);
   if (!controlli.length || controlli.some((x) => !contoTorna(x))) return { ok: false, motivo: "verifica" };
   let sinistre = controlli.map((x) => senzaUnita(conPer(x)).split("=").slice(0, -1).join(" "));
-  const consegna = String(c.testo).replace(/\[[^\]]*\]/g, " ");
+  // «2²/7²» è una frazione (di potenze), non due dati 2 e 7: gli esponenti attaccati alla riga di frazione si tolgono (issue #38).
+  const consegna = senzaSoluzioneLibro(c.testo).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+(?=\s*\/\s*\d)/g, "").replace(/(\/\s*\d+)[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, "$1");
   const frazioni = consegna.match(/\d+\s*\/\s*\d+/g) || [];
   const dati = new Set(numeriIn(consegna.replace(/\d+\s*\/\s*\d+/g, " "), true).filter((n) => n !== 0 && n !== 1 && !coincide(n, valore)));
   // Anche le parole-numero sono dati: «il triplo dell'altezza» è un 3 da rispettare.
