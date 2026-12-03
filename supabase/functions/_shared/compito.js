@@ -80,7 +80,27 @@ const FRAZIONI_PAROLA = [[/(?<!\p{L})metà(?!\p{L})/iu, "1/2"], [/(?<!\p{L})((?:
 // Le quadre con operazioni dentro sono parentesi dell'espressione e restano (issue #38).
 const RISULTATO = String.raw`(?:\p{L}\s*=\s*)?(?:[€$]\s*)?[-−]?\d+(?:[.,]\d+)*(?:\s*\/\s*\d+)?(?:\s*[\p{L}€$%°²³]+)?`;
 const QUADRA_LIBRO = new RegExp(String.raw`\[\s*(?:R\.\s*)?${RISULTATO}(?:\s*;\s*${RISULTATO})*\s*\]`, "gu");
-export const senzaSoluzioneLibro = (t) => String(t).replace(QUADRA_LIBRO, " ");
+// Una quadra con solo un numero (e l'unità) però può anche essere un dato: «una cassa [8 kg] contiene…».
+// Si toglie solo quando è davvero la soluzione: ha «R.» davanti, oppure sta in fondo al testo (dopo
+// c'è solo punteggiatura), oppure i suoi numeri sono quelli della soluzione del libro letta dal modello.
+// In mezzo al testo e senza questi segni resta, e il suo numero conta come dato del problema.
+const DOPO_LA_FINE = /^[\s.;,:!?)\]»"'’”“—–-]*$/u;
+const QUADRA_SOLA = new RegExp(QUADRA_LIBRO.source, "u");
+export const senzaSoluzioneLibro = (t, libro = "") => {
+  const s = String(t ?? ""), delLibro = numeriIn(String(libro ?? ""), true);
+  // in fondo anche se dopo ci sono altre soluzioni fra quadre: «Quanto? [12 cm] [5 kg]»
+  const inFondo = (dopo) => {
+    let resto = dopo;
+    for (let m; (m = resto.match(QUADRA_SOLA)) && /^[\s.;,:!?)»"'’”“—–-]*$/u.test(resto.slice(0, m.index));) resto = resto.slice(m.index + m[0].length);
+    return DOPO_LA_FINE.test(resto);
+  };
+  const eDelLibro = (q) => {
+    const n = numeriIn(q, true);
+    return delLibro.length > 0 && n.length > 0 && n.every((x) => delLibro.some((y) => coincide(x, String(y))));
+  };
+  return s.replace(QUADRA_LIBRO, (q, dove) =>
+    /^\[\s*R\./.test(q) || inFondo(s.slice(dove + q.length)) || eDelLibro(q) ? " " : q);
+};
 // «2²/7²» è la frazione 4/49: le potenze attaccate alla riga di frazione si calcolano, così 2 e 7 non contano come dati.
 const APICI_C = "⁰¹²³⁴⁵⁶⁷⁸⁹";
 const daApice = (e) => Number([...e].map((x) => APICI_C.indexOf(x)).join("") || 1);
@@ -102,7 +122,7 @@ export function controllaCompito(c) {
   let controlli = controlliDi(c.verifica).map((x) => x.calcolo);
   if (!controlli.length || controlli.some((x) => !contoTorna(x))) return { ok: false, motivo: "verifica" };
   let sinistre = controlli.map((x) => senzaUnita(conPer(x)).split("=").slice(0, -1).join(" "));
-  const consegna = potenzeInFrazioni(senzaSoluzioneLibro(c.testo));
+  const consegna = potenzeInFrazioni(senzaSoluzioneLibro(c.testo, c.soluzione_libro));
   const frazioni = consegna.match(/\d+\s*\/\s*\d+/g) || [];
   const dati = new Set(numeriIn(consegna.replace(/\d+\s*\/\s*\d+/g, " "), true).filter((n) => n !== 0 && n !== 1 && !coincide(n, valore)));
   // Anche le parole-numero sono dati: «il triplo dell'altezza» è un 3 da rispettare.

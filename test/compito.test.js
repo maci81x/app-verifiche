@@ -757,3 +757,41 @@ test("espressione con le quadre: la verifica che ricalcola dai pezzi del testo p
     verifica: { spiegazione: "", controlli: [{ testo: "Rifaccio i conti", calcolo: "8/49 × 35/12 − 13/36 × 18/26 = 19/84" }] } };
   assert.deepEqual(controllaCompito(c), { ok: true });
 });
+
+// Issue #40: una quadra con un numero e un'unità in mezzo al testo può essere un dato («una cassa [8 kg]»).
+// Si toglie solo se ha «R.» davanti, se sta in fondo al testo o se è la soluzione del libro letta dal modello.
+test("quadre: un dato fra quadre in mezzo al testo resta, la soluzione del libro si toglie", () => {
+  const T = "Una cassa [8 kg] contiene 4 scatole uguali. Quanto pesa ogni scatola?";
+  assert.equal(senzaSoluzioneLibro(T).trim(), T);
+  // in fondo è la soluzione del libro, anche senza «R.»
+  assert.equal(senzaSoluzioneLibro(T + " [2 kg]").trim(), T);
+  assert.equal(senzaSoluzioneLibro(T + " [2 kg].").replace(/\s+/g, " ").trim(), T + " .");
+  // con «R.» davanti si toglie anche in mezzo
+  assert.equal(senzaSoluzioneLibro("Calcola l'area [R. 24 cm²] e il perimetro.").replace(/\s+/g, " ").trim(), "Calcola l'area e il perimetro.");
+  // la soluzione del libro letta dal modello: in mezzo si toglie quella, il dato resta
+  assert.equal(senzaSoluzioneLibro("Calcola l'area [24 cm²] e il perimetro [20 cm].", "24 cm²; 20 cm").replace(/\s+/g, " ").trim(), "Calcola l'area e il perimetro .");
+  assert.equal(senzaSoluzioneLibro("Una cassa [8 kg] e 4 scatole: quanto pesa una scatola? [2 kg]", "2 kg").replace(/\s+/g, " ").trim(),
+    "Una cassa [8 kg] e 4 scatole: quanto pesa una scatola?");
+  // una quadra con parole prima del numero non è un risultato e resta sempre
+  assert.equal(senzaSoluzioneLibro("Il rettangolo [lato 6 cm] ha area 24 cm²."), "Il rettangolo [lato 6 cm] ha area 24 cm².");
+});
+
+test("controllo del compito: il dato fra quadre conta come dato del testo", () => {
+  const c = {
+    testo: "Una cassa [8 kg] contiene 4 scatole uguali. Quanto pesa ogni scatola?",
+    materia: "matematica", soluzione_libro: "",
+    passi: [{ calcolo: "8 : 4 = 2" }],
+    risultato: { valore: "2", unita: "kg" },
+    verifica: { controlli: [{ calcolo: "2 × 4 = 8" }] },
+  };
+  assert.equal(controllaCompito(c).ok, true);
+});
+
+test("quadre: più soluzioni in fondo, virgolette e trattini dopo, migliaia nel libro", () => {
+  assert.equal(senzaSoluzioneLibro("Quanto? [12 cm] [5 kg]").replace(/\s+/g, " ").trim(), "Quanto?");
+  assert.equal(senzaSoluzioneLibro("«Quanto pesa? [2 kg]»").replace(/\s+/g, " ").trim(), "«Quanto pesa? »");
+  assert.equal(senzaSoluzioneLibro("Quanto pesa? [2 kg] —").replace(/\s+/g, " ").trim(), "Quanto pesa? —");
+  assert.equal(senzaSoluzioneLibro("Spende [1.260,00 €] in tutto e 3 rate.", "1260 €").replace(/\s+/g, " ").trim(), "Spende in tutto e 3 rate.");
+  // un dato in mezzo seguito da altro testo resta anche se dopo c'è una soluzione in fondo
+  assert.equal(senzaSoluzioneLibro("Una cassa [8 kg] e 4 scatole. [2 kg]").replace(/\s+/g, " ").trim(), "Una cassa [8 kg] e 4 scatole.");
+});
