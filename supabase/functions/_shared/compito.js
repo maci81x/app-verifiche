@@ -75,6 +75,17 @@ for (const [parola, n] of [["due", 2], ["tre", 3], ["quattro", 4], ["cinque", 5]
 // Frazioni scritte a parole, per le parti e i complementi («la terza parte»: 1/3, resta 2/3).
 const FRAZIONI_PAROLA = [[/(?<!\p{L})metà(?!\p{L})/iu, "1/2"], [/(?<!\p{L})((?:un|una)\s+terz[oa]|(?:la|una)\s+terza\s+parte)(?!\p{L})/iu, "1/3"],
   [/(?<!\p{L})((?:un|una)\s+quart[oa]|(?:la|una)\s+quarta\s+parte)(?!\p{L})/iu, "1/4"], [/(?<!\p{L})due\s+terzi(?!\p{L})/iu, "2/3"], [/(?<!\p{L})tre\s+quarti(?!\p{L})/iu, "3/4"]];
+// Il risultato del libro fra quadre non è un dato del testo: si toglie. Vale per uno o più risultati, con la
+// valuta prima o l'unità dopo, anche con «R.» o «x =» davanti: «[19/84]», «[1260 €]», «[€ 1260]», «[x = 5]», «[12; 18]».
+// Le quadre con operazioni dentro sono parentesi dell'espressione e restano (issue #38).
+const RISULTATO = String.raw`(?:\p{L}\s*=\s*)?(?:[€$]\s*)?[-−]?\d+(?:[.,]\d+)*(?:\s*\/\s*\d+)?(?:\s*[\p{L}€$%°²³]+)?`;
+const QUADRA_LIBRO = new RegExp(String.raw`\[\s*(?:R\.\s*)?${RISULTATO}(?:\s*;\s*${RISULTATO})*\s*\]`, "gu");
+export const senzaSoluzioneLibro = (t) => String(t).replace(QUADRA_LIBRO, " ");
+// «2²/7²» è la frazione 4/49: le potenze attaccate alla riga di frazione si calcolano, così 2 e 7 non contano come dati.
+const APICI_C = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+const daApice = (e) => Number([...e].map((x) => APICI_C.indexOf(x)).join("") || 1);
+export const potenzeInFrazioni = (t) => String(t).replace(/(\d+)([⁰¹²³⁴⁵⁶⁷⁸⁹]*)\s*\/\s*(\d+)([⁰¹²³⁴⁵⁶⁷⁸⁹]*)/g,
+  (m, a, ea, b, eb) => (ea || eb ? Number(a) ** daApice(ea) + "/" + Number(b) ** daApice(eb) : m));
 export function controllaCompito(c) {
   const conConto = c.passi.map((p, i) => ({ p, n: i + 1 })).filter((x) => x.p.calcolo);
   if (!conConto.length) return { ok: false, motivo: "passo", passo: 1 };
@@ -91,7 +102,7 @@ export function controllaCompito(c) {
   let controlli = controlliDi(c.verifica).map((x) => x.calcolo);
   if (!controlli.length || controlli.some((x) => !contoTorna(x))) return { ok: false, motivo: "verifica" };
   let sinistre = controlli.map((x) => senzaUnita(conPer(x)).split("=").slice(0, -1).join(" "));
-  const consegna = String(c.testo).replace(/\[[^\]]*\]/g, " ");
+  const consegna = potenzeInFrazioni(senzaSoluzioneLibro(c.testo));
   const frazioni = consegna.match(/\d+\s*\/\s*\d+/g) || [];
   const dati = new Set(numeriIn(consegna.replace(/\d+\s*\/\s*\d+/g, " "), true).filter((n) => n !== 0 && n !== 1 && !coincide(n, valore)));
   // Anche le parole-numero sono dati: «il triplo dell'altezza» è un 3 da rispettare.
@@ -376,6 +387,19 @@ export function pulisciRisposta(r) {
   const passo = Number(r.passo);
   return { risposta, calcoli: lista(r.calcoli, 6, 400), figura, prova_tu: pulisciProvaTu(r.prova_tu), passo: Number.isInteger(passo) && passo >= 1 && passo <= MAX_PASSI ? passo : null };
 }
+// Issue #38: il rifiuto per conti che non tornano porta il testo letto, così l'app lo mostra in
+// «Ho letto così» e chi studia corregge un segno o un numero letto male. Un testo oltre i 4000
+// caratteri (lo stesso limite di pulisciCompito) non si manda: tagliato tornerebbe indietro tronco.
+export function rifiutoConti(c, esito) {
+  const testo = String(c?.testo ?? "").trim();
+  return {
+    errore: "conti_non_tornano",
+    motivo: esito?.motivo ?? null,
+    passo: esito?.passo ?? null,
+    testo: testo.length <= 4000 ? testo : "",
+  };
+}
+
 export const calcoliCheNonTornano = (r) => (r.calcoli || []).filter((x) => !contoTorna(x));
 
 // Cronologia della chat per il prompt: ultimi 10 messaggi, solo testo.

@@ -2,7 +2,7 @@
 //   node --test test/*.test.js
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { contoTorna, controllaCompito, stessoRisultato, pulisciCompito, pulisciRisposta, calcoliCheNonTornano, perClasse }
+import { contoTorna, controllaCompito, senzaSoluzioneLibro, potenzeInFrazioni, stessoRisultato, pulisciCompito, pulisciRisposta, calcoliCheNonTornano, perClasse, rifiutoConti }
   from "../supabase/functions/_shared/compito.js";
 import { promptCompito, promptCompitoDomanda, promptEserciziTipi, promptEserciziGenera, promptCorrezioneEsercizi }
   from "../supabase/functions/_shared/prompt.js";
@@ -709,4 +709,51 @@ test("seconda revisione: H con «in più» scartato; verifiche giuste dei libri 
   // Ricomporre con un numero inventato o arrivando a un numero che non è un dato: scartato.
   assert.equal(caso("Paolo ha 36 biglie e ne regala la metà a Gianni e 5 a Carlo. Quante gliene restano?", "14", ["36 : 2 = 18", "18 + 5 + 14 = 37"]).motivo, "verifica");
   assert.equal(caso("Paolo ha 36 biglie e ne regala la metà a Gianni e 5 a Carlo. Quante gliene restano?", "14", ["17 + 5 + 14 = 36"]).motivo, "verifica");
+});
+
+// Issue #38: quando i conti non tornano, il rifiuto porta con sé il testo letto, così chi studia lo può correggere.
+test("rifiuto per conti che non tornano: con il testo letto, il passo e il motivo", () => {
+  const c = { testo: "[2²/7² + (2/7)²] : 12/35 − [(1/3)² + (1/2)²] × 18/26" };
+  assert.deepEqual(rifiutoConti(c, { ok: false, motivo: "passo", passo: 2 }),
+    { errore: "conti_non_tornano", motivo: "passo", passo: 2, testo: c.testo });
+  assert.equal(rifiutoConti({ testo: "  " }, { ok: false, motivo: "risultato" }).testo, "");
+  assert.equal(rifiutoConti(null, { ok: false, motivo: "risultato" }).passo, null);
+  assert.equal(rifiutoConti({ testo: "x".repeat(4000) }, { ok: false, motivo: "risultato" }).testo.length, 4000);
+  assert.equal(rifiutoConti({ testo: "x".repeat(4001) }, { ok: false, motivo: "risultato" }).testo, ""); // mai un testo tronco
+});
+
+test("il prompt del compito: si risolve il testo stampato, non i conti scritti a mano accanto", () => {
+  const p = promptCompito({ classe: "2" });
+  assert.match(p, /conti scritti a mano/);
+  assert.match(p, /simbol[io] .*(:|·)/);
+});
+test("il prompt del compito: in un'espressione la verifica rimette insieme i pezzi del testo fino al risultato", () => {
+  assert.match(promptCompito({ classe: "2" }), /espressione.*verifica.*pezzi del testo/i);
+});
+
+// Issue #38: dal testo si toglie solo la quadra con il risultato del libro; le quadre dell'espressione restano.
+const ESPRESSIONE = "[2²/7² + (2/7)²] : 12/35 − [(1/3)² + (1/2)²] × 18/26";
+test("quadre: si toglie solo il risultato del libro, non le parentesi dell'espressione", () => {
+  assert.equal(senzaSoluzioneLibro(ESPRESSIONE).trim(), ESPRESSIONE);
+  assert.equal(senzaSoluzioneLibro(ESPRESSIONE + " [19/84]").trim(), ESPRESSIONE);
+  assert.equal(senzaSoluzioneLibro("Qual è lo stipendio? [1260 €]").trim(), "Qual è lo stipendio?");
+  assert.equal(senzaSoluzioneLibro("Area? [12,5 cm²]").trim(), "Area?");
+  assert.equal(senzaSoluzioneLibro("Quanto spende? [1.260,00 €]").trim(), "Quanto spende?");
+  assert.equal(senzaSoluzioneLibro("[3 × (2 + 1) − 4] : 5 [1]").trim(), "[3 × (2 + 1) − 4] : 5");
+  for (const libro of ["[€ 1260]", "[x = 5]", "[12; 18]", "[R. x = 3/4]", "[12 cm; 18 cm]"])
+    assert.equal(senzaSoluzioneLibro("Quanto? " + libro).trim(), "Quanto?", libro);
+  assert.equal(senzaSoluzioneLibro("[12 : 3 = 4]").trim(), "[12 : 3 = 4]");
+});
+test("potenze in una frazione: «2²/7²» vale 4/49, non 2/7", () => {
+  assert.equal(potenzeInFrazioni("[2²/7² + (2/7)²] : 12/35"), "[4/49 + (2/7)²] : 12/35");
+  assert.equal(potenzeInFrazioni("10²/2 + 3/5³"), "100/2 + 3/125");
+  assert.equal(potenzeInFrazioni("1/2 + 3²"), "1/2 + 3²");
+});
+test("espressione con le quadre: la verifica che ricalcola dai pezzi del testo passa", () => {
+  const passi = ["(2/7)^2 = 2^2/7^2 = 4/49", "4/49 + 4/49 = 8/49", "8/49 : 12/35 = 8/49 × 35/12 = 10/21",
+    "(1/3)^2 + (1/2)^2 = 1/9 + 1/4 = 13/36", "13/36 × 18/26 = 1/4", "10/21 − 1/4 = 40/84 − 21/84 = 19/84"]
+    .map((calcolo, i) => ({ titolo: "Passo " + (i + 1), spiegazione: "", calcolo, ancora: "" }));
+  const c = { materia: "matematica", matematica: true, testo: ESPRESSIONE, passi, risultato: { valore: "19/84", unita: "" },
+    verifica: { spiegazione: "", controlli: [{ testo: "Rifaccio i conti", calcolo: "8/49 × 35/12 − 13/36 × 18/26 = 19/84" }] } };
+  assert.deepEqual(controllaCompito(c), { ok: true });
 });

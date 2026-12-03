@@ -11,6 +11,13 @@ const MAX_COMPITI = 5;
 const chiaveCompiti = (id) => "verifiche-compiti-" + id;
 const chiaveUltimaStrategia = (id) => "verifiche-ultima-strategia-" + id;
 const MSG_CONTI = "Su questo esercizio i conti non mi tornano del tutto. Chiedi alla prof o riprova con una foto più nitida.";
+// Issue #38: se il server ha letto un testo, non ci si ferma: si mostra e si fa correggere.
+const MSG_CONTI_TESTO = "I conti non mi tornano. Forse ho letto male un segno. Controlla il testo qui sotto, soprattutto «:» e «·», gli esponenti e le frazioni. Correggi e tocca «Rileggi con questo testo».";
+const AIUTO_LETTO = "In giallo i dati che servono. Se ho letto male qualcosa, correggilo.";
+function vistaContiNonTornano(dati) {
+  const testo = String((dati && dati.testo) || "").trim();
+  return { testo, messaggio: testo ? MSG_CONTI_TESTO : MSG_CONTI };
+}
 const MSG_CONTI_DOMANDA = "Su questa domanda i conti non mi tornano. Prova a chiederla con altre parole.";
 
 // Un indizio alla volta: non si va oltre quelli che ci sono.
@@ -207,11 +214,24 @@ async function leggiCompito(extra = {}) {
     mostraLetto();
   } catch (e) {
     attesa($("stato-cp"), null); $("btn-cp-leggi").disabled = false; compitoOccupato = false;
-    const m = e.message === "conti_non_tornano" ? MSG_CONTI
-      : e.message === "nessun_esercizio" ? "Nella foto non trovo un esercizio. Riprova con una foto più vicina, oppure scrivi il testo."
+    if (e.message === "conti_non_tornano") { mostraContiNonTornano(vistaContiNonTornano(e.dati)); return; }
+    const m = e.message === "nessun_esercizio" ? "Nella foto non trovo un esercizio. Riprova con una foto più vicina, oppure scrivi il testo."
       : messaggioModello(e, "Non sono riuscito a leggere l'esercizio. Riprova fra un momento.");
     errore($("err-cp"), m);
   }
+}
+
+// I conti non tornano: «Ho letto così» con il testo già nel riquadro da correggere (issue #38).
+function mostraContiNonTornano(v) {
+  if (!v.testo) { errore($("err-cp"), v.messaggio); return; }
+  errore($("err-cp"), "");
+  ["cp-foto", "cp-scegli", "cp-aiuto"].forEach((id) => { $(id).hidden = true; });
+  $("cp-letto-aiuto").textContent = v.messaggio;
+  // il testo letto sta già nel riquadro da correggere: niente doppione, niente «Sì, è questo»
+  ["cp-testo-letto", "cp-libro", "btn-cp-si", "btn-cp-correggi"].forEach((id) => { $(id).hidden = true; });
+  $("cp-testo-nuovo").value = v.testo; $("cp-correggi").hidden = false;
+  $("cp-letto").hidden = false;
+  window.scrollTo(0, 0); // il titolo e la spiegazione in vista; niente focus: su iPhone dopo una risposta non apre la tastiera
 }
 
 // Più esercizi nella pagina: «Quale vuoi fare?»
@@ -232,6 +252,8 @@ function mostraLetto() {
   $("cp-libro").hidden = !compito.soluzione_libro;
   $("cp-libro").textContent = compito.soluzione_libro ? "Il libro dice: " + compito.soluzione_libro : "";
   $("cp-correggi").hidden = true; $("cp-testo-nuovo").value = compito.testo;
+  ["cp-testo-letto", "btn-cp-si", "btn-cp-correggi"].forEach((id) => { $(id).hidden = false; });
+  $("cp-letto-aiuto").textContent = AIUTO_LETTO;
   $("cp-letto").hidden = false;
   window.scrollTo(0, 0);
 }

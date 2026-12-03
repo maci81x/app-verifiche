@@ -39,6 +39,19 @@ test("frazioni, decimali con la virgola o il punto, radici", () => {
   vicino("2³ + 5²", 33);
 });
 
+// Come sul quaderno: «/» è la linea di frazione e lega più di «:» e «×» (issue #38).
+test("frazioni divise con «:»: la frazione si legge intera", () => {
+  vicino("8/49 : 12/35", 10 / 21);
+  vicino("10 : 2/5", 25);
+  vicino("13/36 × 18/26", 1 / 4);
+  vicino("6/2 · 3", 9);
+  vicino("12 : 4 : 3", 1);
+  vicino("12 : 3 / 2", 8); // «/» è la riga di frazione: 12 : (3/2)
+  vicino("12:3/2", 8);
+  vicino("12 : 3/2", 8);
+  vicino("[2²/7² + (2/7)²] : 12/35 − [(1/3)² + (1/2)²] × 18/26", 19 / 84);
+});
+
 test("errori: divisione per zero, parentesi sbagliate, simboli sconosciuti, espressioni vuote", () => {
   const casi = ["5 / 0", "3 : (2 - 2)", "(2 + 3", "2 + 3)", "[2 + 3)", "2 + x", "3 % 2", "2 +", "", "   ", "√-4", "2 ** 3",
     "1,2,3", "eval(1)", "Math.PI", "2 ^ 400", "((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))"];
