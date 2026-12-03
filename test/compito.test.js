@@ -727,6 +727,9 @@ test("il prompt del compito: si risolve il testo stampato, non i conti scritti a
   assert.match(p, /conti scritti a mano/);
   assert.match(p, /simbol[io] .*(:|·)/);
 });
+test("il prompt del compito: in un'espressione la verifica rimette insieme i pezzi del testo fino al risultato", () => {
+  assert.match(promptCompito({ classe: "2" }), /espressione.*verifica.*pezzi del testo/i);
+});
 
 // Issue #38: dal testo si toglie solo la quadra con il risultato del libro; le quadre dell'espressione restano.
 const ESPRESSIONE = "[2²/7² + (2/7)²] : 12/35 − [(1/3)² + (1/2)²] × 18/26";
